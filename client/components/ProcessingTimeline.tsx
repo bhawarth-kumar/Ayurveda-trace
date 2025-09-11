@@ -163,6 +163,19 @@ export default function ProcessingTimeline() {
     return Math.round(((done + prog) / stages.length) * 100);
   }, [stages, inProgressIndex, phaseProgress]);
 
+  // Continuous flow progress 0..1 for the glowing fill
+  const [flow, setFlow] = useState(0);
+  useEffect(() => {
+    let raf = 0;
+    const start = performance.now();
+    const loop = (t: number) => {
+      setFlow(((t - start) / 3000) % 1); // 3s loop, unchanged feel
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+
   const particles = [
     { left: "10%", duration: 3.2 },
     { left: "25%", duration: 2.8 },
@@ -208,7 +221,7 @@ export default function ProcessingTimeline() {
         <div className="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-[3px] rounded bg-gradient-to-r from-emerald-400/50 via-primary/50 to-amber-400/50" />
         <motion.div
           className="pointer-events-none absolute left-0 top-1/2 -translate-y-1/2 h-[3px] rounded bg-primary/60 blur-[2px]"
-          style={{ width: `${Math.max(5, ((inProgressIndex + (inProgressIndex>=0?phaseProgress:0)) / (stages.length - 1)) * 100)}%` }}
+          style={{ width: `${Math.max(5, flow * 100)}%` }}
           animate={{ opacity: [0.7, 1, 0.7] }}
           transition={{ duration: 2.4, repeat: Infinity }}
         />
@@ -233,9 +246,9 @@ export default function ProcessingTimeline() {
 
         {/* Nodes with hover expand */}
         <TooltipProvider>
-          <div className="relative z-10 grid grid-cols-4">
+          <div className="relative z-10 grid grid-cols-4 place-items-center gap-6">
             {stages.map((s) => (
-              <div key={s.id} className="group relative flex flex-col items-center">
+              <div key={s.id} className="relative flex w-full max-w-[220px] flex-col items-center">
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <button
@@ -257,61 +270,48 @@ export default function ProcessingTimeline() {
                       </div>
                     </button>
                   </TooltipTrigger>
-                  <TooltipContent>
+                  <TooltipContent side="top" sideOffset={8} className="w-56">
                     <div className="text-xs">
                       <div className="font-medium">{s.label}</div>
                       <div className="text-muted-foreground">Batch {s.meta.batch}</div>
-                      <div>Date: {s.meta.date}</div>
-                      <div>Duration: {s.meta.duration}</div>
-                      <div>Temp: {s.meta.temperature}</div>
-                      <div>Responsible: {s.meta.responsible}</div>
+                      <div className="grid grid-cols-2 gap-2 mt-2">
+                        <div>Date: {s.meta.date}</div>
+                        <div>Dur: {s.meta.duration}</div>
+                        <div>Temp: {s.meta.temperature}</div>
+                        <div>{s.metric.label}: {s.metric.value}</div>
+                      </div>
+                      <div className="mt-2 flex items-center justify-between">
+                        <span className="truncate">{s.meta.responsible}</span>
+                        {s.details.labPdf && (
+                          <a href={s.details.labPdf} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary"><ExternalLink className="h-3.5 w-3.5" /> PDF</a>
+                        )}
+                      </div>
+                      {s.details.photos[0] && (
+                        <img src={s.details.photos[0]} alt={s.label} className="mt-2 h-16 w-full rounded object-cover" />
+                      )}
                     </div>
                   </TooltipContent>
                 </Tooltip>
-
-                {/* Hover expandable panel */}
-                <div className="pointer-events-none absolute left-1/2 top-14 z-20 w-48 -translate-x-1/2 scale-95 rounded-md border bg-background/95 p-2 opacity-0 shadow-glow backdrop-blur transition-all group-hover:scale-100 group-hover:opacity-100">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium">{s.meta.responsible.split(" ")[0]}</span>
-                    {s.details.labPdf && (
-                      <a href={s.details.labPdf} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-primary">
-                        <ExternalLink className="h-3.5 w-3.5" /> PDF
-                      </a>
-                    )}
+                <div className="mt-2 text-xs text-muted-foreground">{s.label}</div>
+                {/* Mini card under node */}
+                <div className="mt-2 w-full rounded-md border bg-muted/40 p-3 text-xs shadow-glow">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="font-medium truncate">{s.meta.batch}</div>
+                    <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] ${
+                      s.status === 'done' ? 'bg-emerald-500 text-black shadow-neon' : s.status === 'progress' ? 'bg-amber-400 text-black' : 'bg-muted'
+                    }`}>
+                      {s.status === 'done' ? 'Completed' : s.status === 'progress' ? 'In-progress' : 'Pending'}
+                    </span>
                   </div>
-                  <div className="mt-2 grid grid-cols-2 gap-2 text-[11px] text-muted-foreground">
-                    <div className="rounded border p-1">Batch {s.meta.batch}</div>
-                    <div className="rounded border p-1">{s.metric.label}: {s.metric.value}</div>
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    <div className="rounded border p-2 truncate">{s.meta.date}</div>
+                    <div className="rounded border p-2 truncate">{s.metric.label}: {s.metric.value}</div>
                   </div>
-                  {s.details.photos[0] && (
-                    <img src={s.details.photos[0]} alt={s.label} className="mt-2 h-16 w-full rounded object-cover" />
-                  )}
                 </div>
               </div>
             ))}
           </div>
         </TooltipProvider>
-      </div>
-
-      {/* Bottom mini-cards under each stage */}
-      <div className="relative z-10 mt-6 grid gap-3 text-xs md:grid-cols-4">
-        {stages.map((s) => (
-          <div key={s.id} className="rounded-md border bg-muted/40 p-3">
-            <div className="flex items-center justify-between">
-              <div className="font-medium">{s.label}</div>
-              <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] ${
-                s.status === 'done' ? 'bg-emerald-500 text-black shadow-neon' : s.status === 'progress' ? 'bg-amber-400 text-black' : 'bg-muted'
-              }`}>
-                {s.status === 'done' ? 'Completed' : s.status === 'progress' ? 'In-progress' : 'Pending'}
-              </span>
-            </div>
-            <div className="mt-2 grid grid-cols-3 gap-2">
-              <div className="rounded border p-2">{s.meta.batch}</div>
-              <div className="rounded border p-2">{s.meta.date}</div>
-              <div className="rounded border p-2">{s.metric.value}</div>
-            </div>
-          </div>
-        ))}
       </div>
 
       {/* Progress bar */}

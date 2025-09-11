@@ -14,7 +14,7 @@ export function Layout({ children }: { children: ReactNode }) {
             <span className="relative inline-flex h-7 w-7 items-center justify-center rounded-md shadow-neon">
               <Leaf className="h-4 w-4 text-primary" />
             </span>
-            <span className="text-lg tracking-tight">AyurChain</span>
+            <span className="text-lg tracking-tight">AyurTrace</span>
           </Link>
           <nav className="hidden md:flex items-center gap-6 text-sm">
             <NavItem to="/">Home</NavItem>

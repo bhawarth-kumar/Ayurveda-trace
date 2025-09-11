@@ -181,8 +181,8 @@ export default function Index() {
               <ShieldCheck className="h-3.5 w-3.5" /> Blockchain Verified Ayurveda
             </div>
             <h1 className="mt-5 text-4xl leading-tight font-extrabold md:text-6xl">
-              <span className="block overflow-hidden whitespace-nowrap border-r-2 border-primary pr-1 text-foreground md:pr-2 md:tracking-tight md:[animation:typing_3.5s_steps(40,end)_1,blink_1.1s_step-end_infinite]">
-                Authenticity. Transparency.
+              <span className="block overflow-hidden whitespace-nowrap pr-1 text-foreground md:pr-2 md:tracking-tight md:[animation:typing_3.5s_steps(40,end)_1]">
+                Authenticity. Integrity.
               </span>
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary via-emerald-500 to-amber-500">
                 Ayurveda on Blockchain.
@@ -199,7 +199,7 @@ export default function Index() {
               ))}
             </div>
             <p className="mt-4 max-w-2xl text-muted-foreground md:text-lg">
-              From farm to formula – transparent, sustainable, verifiable.
+              From farm to formula – integrity, sustainable, verifiable.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <a href="#verify">
