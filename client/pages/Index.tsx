@@ -181,10 +181,10 @@ export default function Index() {
               <ShieldCheck className="h-3.5 w-3.5" /> Blockchain Verified Ayurveda
             </div>
             <h1 className="mt-5 text-4xl leading-tight font-extrabold md:text-6xl">
-              <span className="block overflow-hidden whitespace-nowrap pr-1 text-foreground md:pr-2 md:tracking-tight md:[animation:typing_3.5s_steps(40,end)_1]">
+              <span className=" overflow-hidden whitespace-nowrap pr-1 text-foreground md:pr-2 md:tracking-tight">
                 Authenticity. Integrity.
               </span>
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary via-emerald-500 to-amber-500">
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary via-emerald-500 to-amber-500 block">
                 Ayurveda on Blockchain.
               </span>
             </h1>
@@ -368,7 +368,7 @@ export default function Index() {
 
       {/* Users Tabs */}
       <section id="users" className="container py-10 md:py-16">
-        <h2 className="text-2xl font-bold">Use AyurChain</h2>
+        <h2 className="text-2xl font-bold">Use AyurTrace</h2>
         <Tabs defaultValue="farmers" className="mt-4">
           <TabsList className="shadow-glow">
             <TabsTrigger value="farmers">For Farmers</TabsTrigger>
@@ -706,7 +706,7 @@ export default function Index() {
       </section>
 
       <a href="#" className="fixed bottom-6 right-6 inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-primary-foreground shadow-neon transition hover:opacity-90">
-        <Bot className="h-4 w-4" /> Ask AyurChain AI
+        <Bot className="h-4 w-4" /> Ask AyurTrace AI
       </a>
     </div>
   );
