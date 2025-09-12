@@ -1,0 +1,776 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import HeroBackground from "@/components/HeroBackground";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import AiRecommendationSection from "@/components/AiRecommendationSection";
+import ProcessingTimeline from "@/components/ProcessingTimeline";
+import { LabReports, Certifications } from "@/components/LabAndCerts";
+import TraceabilityDashboard from "@/components/TraceabilityDashboard";
+import LabAnalytics from "@/components/LabAnalytics";
+import FarmerProfileModal, { type FarmerProfile } from "@/components/FarmerProfileModal";
+import SustainabilityPoints from "@/components/SustainabilityPoints";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { motion } from "framer-motion";
+import {
+  ScanLine,
+  Leaf,
+  CheckCircle2,
+  FlaskConical,
+  Factory,
+  Store,
+  ShieldCheck,
+  Users,
+  TreePine,
+  Bot,
+  MapPin,
+  Camera,
+  WifiOff,
+  Smartphone,
+} from "lucide-react";
+
+interface JourneyPoint {
+  id: string;
+  label: string;
+  meta: string;
+  icon: React.ReactNode;
+}
+
+const JOURNEY: JourneyPoint[] = [
+  { id: "farm", label: "Farm", meta: "Farmer: R. Singh | Bihar", icon: <TreePine className="h-4 w-4" /> },
+  { id: "processing", label: "Processing", meta: "Delhi facility", icon: <Factory className="h-4 w-4" /> },
+  { id: "lab", label: "Lab", meta: "ISO-17025 tested", icon: <FlaskConical className="h-4 w-4" /> },
+  { id: "packaging", label: "Packaging", meta: "Mumbai unit", icon: <BoxIcon /> },
+  { id: "store", label: "Store", meta: "Pan-India", icon: <Store className="h-4 w-4" /> },
+];
+
+function BoxIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M3 7l9 5 9-5" /><path d="M3 7v10l9 5 9-5V7" /><path d="M3 17l9 5 9-5" />
+    </svg>
+  );
+}
+
+const HERBS = [
+  { key: "ashwagandha", name: "Ashwagandha", benefits: "Boosts immunity, reduces stress" },
+  { key: "tulsi", name: "Tulsi", benefits: "Respiratory support, antioxidant" },
+  { key: "giloy", name: "Giloy", benefits: "Detox, anti-inflammatory" },
+  { key: "tripahala", name: "Triphala", benefits: "Digestion, gut health" },
+  { key: "brahmi", name: "Brahmi", benefits: "Memory, focus" },
+  { key: "shatavari", name: "Shatavari", benefits: "Hormonal balance, vitality" },
+];
+
+const FARMERS: FarmerProfile[] = [
+  {
+    id: "rajesh",
+    name: "Rajesh Singh",
+    location: "Bihar, India",
+    img: "https://media.licdn.com/dms/image/sync/v2/D5627AQGzRbLQX6Nn7A/articleshare-shrink_800/B56Zg5J032HMAI-/0/1753305535201?e=2147483647&v=beta&t=nURIKh4l_yveo-qHdVMkXsyCp-K34RqWJrZHOLcrgHI",
+    bio: "Third-generation cultivator of Ashwagandha practicing regenerative agriculture, rainwater harvesting, and on-farm composting.",
+    coords: { lat: 25.61, lng: 85.13 },
+    certifications: ["Organic", "Govt", "Blockchain Verified"],
+    story: { text: "Rajesh transitioned from conventional methods to regenerative practices to improve soil health and crop resilience." },
+    herbs: [
+      { key: "ashwagandha", name: "Ashwagandha" },
+      { key: "tulsi", name: "Tulsi" },
+    ],
+    timeline: [
+      { date: "2025-06-18", event: "Monsoon planting" },
+      { date: "2025-08-12", event: "First harvest batch" },
+      { date: "2025-09-20", event: "Shipment to processor" },
+    ],
+  },
+  {
+    id: "anita",
+    name: "Anita Devi",
+    location: "Uttarakhand, India",
+    img: "data:image/jpeg;base64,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",
+    bio: "Leader of a women-run collective cultivating Tulsi with zero pesticides and natural pest control.",
+    coords: { lat: 30.07, lng: 79.49 },
+    certifications: ["Organic", "Blockchain Verified"],
+    story: { text: "Anita empowers local communities by training women in organic farming and financial literacy." },
+    herbs: [
+      { key: "tulsi", name: "Tulsi" },
+      { key: "brahmi", name: "Brahmi" },
+    ],
+    timeline: [
+      { date: "2025-05-05", event: "Sapling propagation" },
+      { date: "2025-07-14", event: "Collective harvest" },
+      { date: "2025-08-01", event: "Quality check completed" },
+    ],
+  },
+  {
+    id: "ali",
+    name: "Mohammed Ali",
+    location: "Maharashtra, India",
+    img: "data:image/jpeg;base64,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",
+    bio: "Implements drip irrigation and soil microbiome testing to sustainably increase Giloy yields.",
+    coords: { lat: 19.08, lng: 72.88 },
+    certifications: ["Govt", "Blockchain Verified"],
+    story: { text: "Ali adopted precision irrigation to reduce water usage by 35% while maintaining crop quality." },
+    herbs: [
+      { key: "giloy", name: "Giloy" },
+      { key: "neem", name: "Neem" },
+    ],
+    timeline: [
+      { date: "2025-03-20", event: "New trellis setup" },
+      { date: "2025-06-02", event: "Soil microbial analysis" },
+      { date: "2025-07-28", event: "Second harvest" },
+    ],
+  },
+];
+
+
+export default function Index() {
+  const [qr, setQr] = useState("");
+  const [verifying, setVerifying] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [verified, setVerified] = useState(false);
+  const [activeStep, setActiveStep] = useState<string | null>(null);
+  const [points, setPoints] = useState(0);
+  const [recall, setRecall] = useState(false);
+  const [rating, setRating] = useState(0);
+  const [reviews, setReviews] = useState<{ stars: number; text: string }[]>([]);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [selectedFarmer, setSelectedFarmer] = useState<FarmerProfile | null>(null);
+
+  useEffect(() => {
+    setRecall(localStorage.getItem("recall_active") === "1");
+  }, []);
+
+  useEffect(() => {
+    let raf: number;
+    if (verifying) {
+      const start = performance.now();
+      const step = (t: number) => {
+        const elapsed = t - start;
+        const pct = Math.min(100, (elapsed / 1200) * 100);
+        setProgress(pct);
+        raf = requestAnimationFrame(step);
+        if (pct >= 100) {
+          setVerifying(false);
+          setVerified(true);
+          setPoints((p) => p + 15);
+          cancelAnimationFrame(raf);
+        }
+      };
+      raf = requestAnimationFrame(step);
+    }
+    return () => cancelAnimationFrame(raf);
+  }, [verifying]);
+
+  const verifiedText = useMemo(
+    () =>
+      "🌿 Collected in Bihar (12 Aug 2025) → Processed in Delhi → Tested in Lab → Packaged in Mumbai ",
+    [],
+  );
+
+  return (
+    <div className="relative">
+      {/* Hero */}
+      <section className="relative h-[88vh] min-h-[640px] overflow-hidden">
+        <div className="absolute inset-0 bg-grid opacity-40 [background-size:36px_36px]" />
+        <div className="absolute inset-0 bg-radial-faded" />
+        <HeroBackground />
+        <div className="relative z-10 container h-full flex items-center">
+          <div className="max-w-3xl">
+            <div className="inline-flex items-center gap-2 rounded-full bg-secondary px-3 py-1 text-xs text-secondary-foreground shadow-glow">
+              <ShieldCheck className="h-3.5 w-3.5" /> Blockchain Verified Ayurveda
+            </div>
+            <h1 className="mt-5 text-4xl leading-tight font-extrabold md:text-6xl">
+              <span className="block overflow-hidden whitespace-nowrap pr-1 text-foreground md:pr-2 md:tracking-tight md:[animation:typing_3.5s_steps(40,end)_1]">
+                Authenticity. Integrity.
+              </span>
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary via-emerald-500 to-amber-500">
+                Ayurveda on Blockchain.
+              </span>
+            </h1>
+            <div className="mt-4 flex flex-wrap gap-2 text-xs">
+              {[
+                "Hyperledger Fabric Network",
+                "Smart Contract Validation",
+                "GPS Geo-tagging",
+                "FHIR-compliant Metadata",
+              ].map((t) => (
+                <span key={t} className="inline-flex items-center gap-2 rounded-full border px-3 py-1 bg-muted/40 shadow-glow">{t}</span>
+              ))}
+            </div>
+            <p className="mt-4 max-w-2xl text-muted-foreground md:text-lg">
+              From farm to formula – integrity, sustainable, verifiable.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <a href="#verify">
+                <Button className="shadow-neon animate-pulseGlow">
+                  <ScanLine className="mr-2 h-4 w-4" /> Scan Product
+                </Button>
+              </a>
+              <a href="#users">
+                <Button variant="outline">Mobile DApp</Button>
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {recall && (
+        <div className="container mt-4">
+          <div className="rounded-md border border-red-500/40 bg-red-500/10 p-3 text-sm text-red-600">
+            Recall in progress: Batch AYR-9823 flagged unsafe. Please refrain from use and contact support.
+          </div>
+        </div>
+      )}
+
+      {/* Hyperledger Status */}
+      <section id="hyperledger" className="container py-10 md:py-16">
+        <h2 className="text-2xl font-bold">Hyperledger Fabric Network Status</h2>
+        <Card className="mt-4 shadow-glow">
+          <CardContent className="p-6">
+            <div className="grid gap-4 md:grid-cols-4" id="nodes">
+              {[
+                { name: "Farmers Node", status: "Online", blocks: 1243, tx: 345 },
+                { name: "Processors Node", status: "Online", blocks: 1241, tx: 310 },
+                { name: "Labs Node", status: "Syncing", blocks: 1238, tx: 298 },
+                { name: "Regulators Node", status: "Online", blocks: 1242, tx: 332 },
+              ].map((n) => (
+                <div key={n.name} className="rounded-lg border bg-muted/40 p-4">
+                  <div className="flex items-center justify-between">
+                    <div className="font-medium">{n.name}</div>
+                    <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs ${n.status === 'Online' ? 'bg-emerald-500 text-black shadow-neon' : 'bg-amber-400 text-black'}`}>{n.status}</span>
+                  </div>
+                  <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-muted-foreground">
+                    <div className="rounded-md border p-2 bg-background/80"><span className="text-foreground font-medium">{n.blocks}</span> Blocks</div>
+                    <div className="rounded-md border p-2 bg-background/80"><span className="text-foreground font-medium">{n.tx}</span> Tx</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      </section>
+
+      {/* QR Verification */}
+      <section id="verify" className="container py-20">
+        <div className="grid gap-8 lg:grid-cols-2">
+          <Card className="relative overflow-hidden">
+            <CardHeader>
+              <CardTitle>QR Code Verification</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex gap-3">
+                <Input
+                  placeholder="Enter or paste QR code"
+                  value={qr}
+                  onChange={(e) => setQr(e.target.value)}
+                />
+                <Button
+                  onClick={() => {
+                    if (!qr) return;
+                    setVerified(false);
+                    setVerifying(true);
+                    setProgress(0);
+                    setActiveStep(null);
+                  }}
+                  className="min-w-28"
+                >
+                  Verify
+                </Button>
+              </div>
+              <div className="space-y-2">
+                <Progress value={progress} />
+                {verifying && (
+                  <div className="text-xs text-muted-foreground">{Math.round(progress)}% Verified</div>
+                )}
+              </div>
+              {verified && (
+                <motion.div
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="rounded-lg border bg-muted/40 p-4 space-y-3"
+                >
+                  <div className="flex items-center gap-2 text-sm text-foreground">
+                    <CheckCircle2 className="h-4 w-4 text-primary" /> Verified
+                  </div>
+                  <p className="text-sm">{verifiedText}</p>
+
+                  <div className="grid gap-2 md:grid-cols-2">
+                    <div>
+                      <div className="mb-1 text-xs text-muted-foreground">Purity Verified</div>
+                      <Progress value={95} />
+                      <div className="mt-1 text-xs text-muted-foreground">95%</div>
+                    </div>
+                    <div className="rounded-md border p-3 text-sm">
+                      <div className="font-medium">Health Benefits</div>
+                      <ul className="mt-1 list-disc pl-5">
+                        {getBenefitsFromQr(qr).map((b) => (
+                          <li key={b}>{b}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+              <div className="mt-2 grid gap-4">
+                <div className="text-sm text-muted-foreground">Blockchain Journey</div>
+                <div className="relative">
+                  <div className="absolute left-0 right-0 top-3 h-[2px] bg-gradient-to-r from-emerald-400/60 via-primary/60 to-amber-400/60" />
+                  <div className="relative z-10 grid grid-cols-5 gap-3">
+                    {JOURNEY.map((j, idx) => (
+                      <button
+                        key={j.id}
+                        onMouseEnter={() => setActiveStep(j.id)}
+                        onMouseLeave={() => setActiveStep(null)}
+                        className="group"
+                        title={j.meta}
+                      >
+                        <div className="mx-auto flex h-6 w-6 items-center justify-center rounded-full bg-background shadow-glow transition group-hover:shadow-neon">
+                          {j.icon}
+                        </div>
+                        <div className="mt-2 text-xs text-muted-foreground group-hover:text-foreground">
+                          {j.label}
+                        </div>
+                        <motion.div
+                          layoutId="progressDot"
+                          className="mx-auto mt-2 h-1 w-2 rounded bg-primary/70 group-hover:w-10"
+                          animate={{ width: activeStep === j.id ? 24 : 8 }}
+                          transition={{ type: "spring", stiffness: 300, damping: 25 }}
+                        />
+                        {verified && idx <= 4 && (
+                          <motion.div
+                            className="mx-auto mt-1 h-1 w-10 rounded bg-emerald-500/50"
+                            initial={{ scaleX: 0 }}
+                            animate={{ scaleX: 1 }}
+                            transition={{ delay: idx * 0.06 }}
+                          />
+                        )}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+            <LeafAccent />
+          </Card>
+
+          {/* Mini Map + supply chain visualization */}
+          <Card id="tracking">
+            <CardHeader>
+              <CardTitle>Supply Chain Journey</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <TraceabilityDashboard qr={qr} />
+            </CardContent>
+          </Card>
+        </div>
+      </section>
+
+      {/* Users Tabs */}
+      <section id="users" className="container py-10 md:py-16">
+        <h2 className="text-2xl font-bold">Use AyurChain</h2>
+        <Tabs defaultValue="farmers" className="mt-4">
+          <TabsList className="shadow-glow">
+            <TabsTrigger value="farmers">For Farmers</TabsTrigger>
+            <TabsTrigger value="consumers">For Consumers</TabsTrigger>
+          </TabsList>
+          <TabsContent value="farmers" className="mt-4">
+            <div className="grid gap-6 md:grid-cols-3">
+              <Card className="shadow-glow">
+                <CardContent className="p-5">
+                  <div className="flex items-center justify-between">
+                    <div className="font-semibold">GPS Collection Event</div>
+                    <span className="grid h-8 w-8 place-items-center rounded-md bg-herb-200 text-primary shadow-neon"><MapPin className="h-4 w-4" /></span>
+                  </div>
+                  <p className="mt-2 text-sm text-muted-foreground">Record geo-tag, timestamp, and batch details on-chain.</p>
+                  <Button className="mt-3 shadow-neon" variant="outline">Record Collection Event</Button>
+                </CardContent>
+              </Card>
+              <Card className="shadow-glow">
+                <CardContent className="p-5">
+                  <div className="flex items-center justify-between">
+                    <div className="font-semibold">Photo & Species ID</div>
+                    <span className="grid h-8 w-8 place-items-center rounded-md bg-herb-200 text-primary shadow-neon"><Camera className="h-4 w-4" /></span>
+                  </div>
+                  <p className="mt-2 text-sm text-muted-foreground">Attach field photos and identification metadata.</p>
+                  <Button className="mt-3 shadow-neon" variant="outline">Add Photos & Data</Button>
+                </CardContent>
+              </Card>
+              <Card className="shadow-glow">
+                <CardContent className="p-5">
+                  <div className="flex items-center justify-between">
+                    <div className="font-semibold">SMS Blockchain Sync</div>
+                    <span className="grid h-8 w-8 place-items-center rounded-md bg-herb-200 text-primary shadow-neon"><WifiOff className="h-4 w-4" /></span>
+                  </div>
+                  <p className="mt-2 text-sm text-muted-foreground">Offline first—sync via SMS when internet is poor.</p>
+                  <Button className="mt-3 shadow-neon" variant="outline">Go Offline</Button>
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
+          <TabsContent value="consumers" className="mt-4">
+            <div className="grid gap-6 md:grid-cols-3">
+              <Card className="shadow-glow">
+                <CardContent className="p-5">
+                  <div className="flex items-center justify-between">
+                    <div className="font-semibold">Scan Product</div>
+                    <span className="grid h-8 w-8 place-items-center rounded-md bg-herb-200 text-primary shadow-neon"><Smartphone className="h-4 w-4" /></span>
+                  </div>
+                  <p className="mt-2 text-sm text-muted-foreground">Verify authenticity and view the blockchain journey.</p>
+                  <a href="#verify"><Button className="mt-3 shadow-neon">Open Scanner</Button></a>
+                </CardContent>
+              </Card>
+              <Card className="shadow-glow">
+                <CardContent className="p-5">
+                  <div className="flex items-center justify-between">
+                    <div className="font-semibold">Trace Journey</div>
+                    <span className="grid h-8 w-8 place-items-center rounded-md bg-herb-200 text-primary shadow-neon"><Factory className="h-4 w-4" /></span>
+                  </div>
+                  <p className="mt-2 text-sm text-muted-foreground">See farm → lab → packaging → store on an interactive map.</p>
+                  <a href="#tracking"><Button className="mt-3 shadow-neon" variant="outline">View Journey</Button></a>
+                </CardContent>
+              </Card>
+              <Card className="shadow-glow">
+                <CardContent className="p-5">
+                  <div className="flex items-center justify-between">
+                    <div className="font-semibold">Lab Reports</div>
+                    <span className="grid h-8 w-8 place-items-center rounded-md bg-herb-200 text-primary shadow-neon"><FlaskConical className="h-4 w-4" /></span>
+                  </div>
+                  <p className="mt-2 text-sm text-muted-foreground">Check purity, safety, and certification analytics.</p>
+                  <a href="#lab"><Button className="mt-3 shadow-neon" variant="outline">Open Reports</Button></a>
+                </CardContent>
+              </Card>
+            </div>
+          </TabsContent>
+        </Tabs>
+      </section>
+
+      {/* Processing & Lab */}
+      <section id="lab" className="container py-10 md:py-16">
+        <div className="grid gap-6 lg:grid-cols-2">
+          <Card>
+            <CardContent className="p-6">
+              <ProcessingTimeline />
+            </CardContent>
+          </Card>
+          <div className="grid gap-6">
+            <LabReports />
+            <Certifications />
+            <LabAnalytics />
+          </div>
+        </div>
+      </section>
+
+      {/* Smart Contract Modules */}
+      <section id="contracts" className="container py-10 md:py-16">
+        <h2 className="text-2xl font-bold">Smart Contract Modules</h2>
+        <div className="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+          {[
+            { title: "Batch Validation", desc: "Immutably validates batch provenance and quality gates." },
+            { title: "Role-based Access", desc: "Chaincode enforces roles for farmers, labs, regulators." },
+            { title: "Recall Trigger", desc: "Automatic consumer alerts on failed lab checks." },
+            { title: "Tokenized Rewards", desc: "Eco-points minted for verified sustainable actions." },
+          ].map((m) => (
+            <Card key={m.title} className="shadow-glow">
+              <CardContent className="p-5">
+                <div className="font-semibold">{m.title}</div>
+                <p className="mt-2 text-sm text-muted-foreground">{m.desc}</p>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </section>
+
+      {/* Smart Modules */}
+      <section className="container py-10 md:py-16">
+        <h2 className="text-2xl font-bold">Smart Modules</h2>
+        <div className="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+          {[
+            {
+              title: "Collection Event",
+              body: ["GPS & timestamp", "Species & collector validation"],
+            },
+            {
+              title: "Compliance Check",
+              body: ["Conservation & season", "Eco-friendly compliance"],
+            },
+            {
+              title: "Quality Test",
+              body: ["Pesticides, microbial", "DNA barcode"],
+            },
+            {
+              title: "QR Generator",
+              body: ["Convert provenance", "Scannable QR code"],
+            },
+            {
+              title: "GI-Tag",
+              body: ["Region authenticity", "Traceable origin"],
+            },
+            {
+              title: "Organic Certification",
+              body: ["No pesticides", "Soil health tracked"],
+            },
+            {
+              title: "AYUSH Validation",
+              body: ["Standards compliance", "Evidence-backed"],
+            },
+          ].map((m) => (
+            <Card key={m.title} className="shadow-glow">
+              <CardContent className="p-5">
+                <div className="flex items-center justify-between">
+                  <div className="font-semibold">{m.title}</div>
+                  <span className="inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs bg-emerald-500 text-black shadow-neon">Active</span>
+                </div>
+                <ul className="mt-3 space-y-1 text-sm text-muted-foreground list-disc pl-5">
+                  {m.body.map((b) => (
+                    <li key={b}>{b}</li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </section>
+
+      {/* FHIR Compliance */}
+      <section id="fhir" className="container py-10 md:py-16">
+        <h2 className="text-2xl font-bold">FHIR Compliance</h2>
+        <Card className="mt-4 shadow-glow">
+          <CardContent className="p-6">
+            <div className="grid gap-4 md:grid-cols-3">
+              {[
+                { title: "FHIR Resource Mapping", desc: "Batch metadata aligned to FHIR Observation & Provenance." },
+                { title: "Secure Data Exchange", desc: "Standards-based sharing with clinics & regulators." },
+                { title: "Consent & Privacy", desc: "Patient-safe metadata for wellness products." },
+              ].map((i) => (
+                <div key={i.title} className="rounded-lg border bg-muted/40 p-4">
+                  <div className="font-medium">{i.title}</div>
+                  <p className="mt-1 text-sm text-muted-foreground">{i.desc}</p>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      </section>
+
+      {/* Herbal Batch Tracker */}
+      <section className="container py-10 md:py-16">
+        <h2 className="text-2xl font-bold">Herbal Batch Tracker</h2>
+        <Card className="mt-4">
+          <CardContent className="p-0">
+            <div className="divide-y">
+              {[
+                { herb: "Ashwagandha", loc: "25.61, 85.13", qual: "Moisture 12%", status: "Blockchain Verified", color: "bg-emerald-500" },
+                { herb: "Neem", loc: "Nagpur, IN", qual: "Moisture 10%", status: "Lab Processing", color: "bg-amber-400" },
+                { herb: "Turmeric", loc: "Erode, IN", qual: "Curcumin 5.2%", status: "Consumer Delivered", color: "bg-blue-500" },
+              ].map((b, i) => (
+                <div key={i} className="grid grid-cols-1 gap-2 p-4 md:grid-cols-4 md:items-center">
+                  <div className="font-medium">{b.herb}</div>
+                  <div className="text-sm text-muted-foreground">{b.loc}</div>
+                  <div className="text-sm text-muted-foreground">{b.qual}</div>
+                  <div className="md:text-right">
+                    <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs text-black ${b.color}`}>{b.status}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      </section>
+
+      {/* Roadmap / Timeline */}
+      <section className="container py-10 md:py-16">
+        <h2 className="text-2xl font-bold">Implementation Roadmap</h2>
+        <div className="relative mt-6">
+          <div className="absolute left-0 right-0 top-3 h-[2px] bg-gradient-to-r from-emerald-400/60 via-primary/60 to-amber-400/60" />
+          <div className="relative z-10 grid grid-cols-5 gap-3">
+            {["Collection", "Processing", "Lab Testing", "Packaging", "Consumer Access"].map((p, i) => (
+              <div key={p} className="text-center">
+                <div className={`mx-auto flex h-6 w-6 items-center justify-center rounded-full bg-background ${i <= 2 ? 'shadow-neon' : 'shadow-glow'}`}> {i + 1} </div>
+                <div className="mt-2 text-xs text-muted-foreground">Phase {i + 1}: {p}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* AI Herb Recommendation */}
+      {/** This replaces the previous "Know Your Herb" grid with an interactive AI section */}
+      {/** Componentized for reuse and maintainability */}
+      <AiRecommendationSection />
+
+      {/* Farmer & Community Profiles */}
+      <section className="container py-10 md:py-16">
+        <h2 className="text-2xl font-bold">Farmer & Community Profiles</h2>
+        <div className="mt-6 grid gap-6 md:grid-cols-3">
+          {FARMERS.map((f, i) => (
+            <motion.button
+              type="button"
+              onClick={() => { setSelectedFarmer(f); setProfileOpen(true); }}
+              key={f.id}
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.3 }}
+              transition={{ delay: i * 0.05 }}
+              className="text-left"
+            >
+              <div className="group relative overflow-hidden rounded-xl border bg-card shadow-glow transition hover:shadow-neon">
+                <img src={f.img} alt={f.name} className="h-48 w-full object-cover" />
+                <div className="p-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <div className="font-semibold">{f.name}</div>
+                      <div className="text-xs text-muted-foreground">{f.location}</div>
+                    </div>
+                    <Badge className="bg-emerald-500 text-black">Blockchain Verified</Badge>
+                  </div>
+                </div>
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background/90 to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
+                <div className="absolute bottom-3 left-3 right-3 translate-y-4 rounded-md bg-background/90 p-3 text-sm text-muted-foreground opacity-0 shadow-glow transition-all group-hover:translate-y-0 group-hover:opacity-100">
+                  {f.story.text}
+                </div>
+              </div>
+            </motion.button>
+          ))}
+        </div>
+        <FarmerProfileModal open={profileOpen} onOpenChange={setProfileOpen} farmer={selectedFarmer} />
+      </section>
+
+      {/* Trust counters */}
+      <section className="container py-10 md:py-16">
+        <div className="grid gap-6 rounded-xl border bg-card p-6 shadow-glow md:grid-cols-3">
+          <Counter title="100% Verified" icon={<ShieldCheck className="h-5 w-5" />} end={100} suffix="%" />
+          <Counter title="0% Adulteration" icon={<FlaskConical className="h-5 w-5" />} end={0} suffix="%" />
+          <Counter title="100+ Farmers Empowered" icon={<Users className="h-5 w-5" />} end={100} suffix="+" />
+        </div>
+      </section>
+
+      {/* Sustainability & Rewards */}
+      <section className="container pb-24 pt-6">
+        <SustainabilityPoints points={points} onEarn={(d) => setPoints((p) => Math.max(0, p + d))} />
+      </section>
+
+      {/* Feedback Section */}
+      <section className="container pb-16">
+        <h3 className="text-xl font-semibold">Share Your Feedback</h3>
+        <div className="mt-4 grid gap-3 md:grid-cols-[auto,1fr] md:items-center">
+          <div className="flex gap-1">
+            {[1,2,3,4,5].map((s) => (
+              <button
+                key={s}
+                onClick={() => setRating(s)}
+                className={`h-8 w-8 rounded border ${s <= rating ? 'bg-primary text-primary-foreground shadow-neon' : 'bg-background'}`}
+                aria-label={`Rate ${s}`}
+              >★</button>
+            ))}
+          </div>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const fd = new FormData(e.currentTarget as HTMLFormElement);
+              const text = String(fd.get("review") || "").trim();
+              if (!rating || !text) return;
+              setReviews((r) => [{ stars: rating, text }, ...r]);
+              (e.currentTarget as HTMLFormElement).reset();
+              setRating(0);
+            }}
+            className="grid gap-2 md:grid-cols-[1fr_auto]"
+          >
+            <textarea name="review" placeholder="Your review" className="min-h-10 rounded-md border border-input bg-background px-3 py-2 text-sm" />
+            <Button className="shadow-neon">Submit</Button>
+          </form>
+        </div>
+        {!!reviews.length && (
+          <div className="mt-4 space-y-2">
+            {reviews.map((r, i) => (
+              <div key={i} className="rounded-md border p-3 text-sm">
+                <div className="mb-1 text-amber-400">{"★".repeat(r.stars)}{"☆".repeat(5 - r.stars)}</div>
+                <div>{r.text}</div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Awareness Info */}
+      <section className="container pb-24">
+        <Card className="shadow-glow">
+          <CardContent className="p-6">
+            <h3 className="text-xl font-semibold">Why Herbal Traceability Matters?</h3>
+            <p className="mt-2 text-muted-foreground">
+              Traceability ensures authenticity, safety, and fairness across the herbal supply chain — from collectors to consumers.
+              It prevents adulteration, promotes sustainability, and builds trust in Ayurveda worldwide.
+            </p>
+          </CardContent>
+        </Card>
+      </section>
+
+      <a href="#" className="fixed bottom-6 right-6 inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-primary-foreground shadow-neon transition hover:opacity-90">
+        <Bot className="h-4 w-4" /> Ask AyurChain AI
+      </a>
+    </div>
+  );
+}
+
+function getBenefitsFromQr(qr: string): string[] {
+  const q = qr.toLowerCase();
+  if (q.includes("ashwagandha")) return ["Reduces stress", "Supports sleep", "Adaptogenic"];
+  if (q.includes("tulsi")) return ["Boosts immunity", "Respiratory support", "Antioxidant"];
+  if (q.includes("giloy")) return ["Detox support", "Anti-inflammatory", "Immunity"];
+  if (q.includes("brahmi")) return ["Memory & focus", "Calms mind"];
+  if (q.includes("shatavari")) return ["Vitality", "Hormonal balance"];
+  if (q.includes("triphala") || q.includes("triphala")) return ["Digestion", "Gentle cleanse"];
+  return ["Boosts immunity", "Reduces stress"];
+}
+
+function Counter({ title, end, suffix = "", icon }: { title: string; end: number; suffix?: string; icon?: React.ReactNode }) {
+  const ref = useRef<HTMLSpanElement | null>(null);
+  const [val, setVal] = useState(0);
+  useEffect(() => {
+    let raf: number;
+    let started = false;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => {
+          if (e.isIntersecting && !started) {
+            started = true;
+            const t0 = performance.now();
+            const run = (t: number) => {
+              const p = Math.min(1, (t - t0) / 1200);
+              const eased = 1 - Math.pow(1 - p, 3);
+              setVal(Math.round(end * eased));
+              if (p < 1) raf = requestAnimationFrame(run);
+            };
+            raf = requestAnimationFrame(run);
+          }
+        });
+      },
+      { threshold: 0.6 },
+    );
+    if (ref.current) observer.observe(ref.current);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(raf);
+    };
+  }, [end]);
+
+  return (
+    <div className="flex items-center gap-4 rounded-lg border bg-muted/40 p-4">
+      <div className="grid h-10 w-10 place-items-center rounded-md bg-herb-200 text-primary shadow-neon">
+        {icon}
+      </div>
+      <div>
+        <div className="text-2xl font-bold"><span ref={ref}>{val}</span>{suffix}</div>
+        <div className="text-xs text-muted-foreground">{title}</div>
+      </div>
+    </div>
+  );
+}
+
+function LeafAccent() {
+  return (
+    <div className="pointer-events-none absolute -right-10 top-6 hidden h-32 w-32 rotate-12 items-center justify-center rounded-full bg-emerald-500/10 shadow-glow md:flex">
+      <Leaf className="h-6 w-6 text-emerald-600" />
+    </div>
+  );
+}
