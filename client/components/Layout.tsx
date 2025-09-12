@@ -46,7 +46,7 @@ export function Layout({ children }: { children: ReactNode }) {
           <div>
             <div className="flex items-center gap-2 font-semibold">
               <Leaf className="h-4 w-4 text-primary" />
-              <span>AyurChain</span>
+              <span>AyurTrace</span>
             </div>
             <p className="mt-3 text-sm text-muted-foreground max-w-sm">
               Authenticity. Transparency. Ayurveda on Blockchain.
@@ -70,7 +70,7 @@ export function Layout({ children }: { children: ReactNode }) {
             </div>
           </div>
           <div className="text-sm text-muted-foreground md:text-right">
-            <p>© {new Date().getFullYear()} AyurChain Labs</p>
+            <p>© {new Date().getFullYear()} Ayurtrace Labs</p>
             <p>Light 🌞 / Dark 🌑 supported</p>
           </div>
         </div>
